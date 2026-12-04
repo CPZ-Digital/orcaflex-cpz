@@ -2203,6 +2203,26 @@ function aplicarDesconto() {
     _pag.valorFinal = desc;
     document.getElementById('resultadoValor').textContent = fmt(desc);
 
+    // ponytail: diária é remuneração garantida pelo trabalho (não é lucro) — o lucro a dividir é o que sobra do valor final (já com desconto) depois de material e diárias
+    const usarSocio = document.getElementById('usarSocio').checked;
+    const diariaPropriaTotal = (Number(document.getElementById('diasTrabalho').value)||0) * (usarSocio ? 350 : 300);
+    const pool = desc - ((_pag.totalProd||0) + (_pag.totalInfra||0) + (_pag.desl||0) + (_pag.diarias||0) + (_pag.diarista||0));
+    document.getElementById("rParteSocioRow").style.display=usarSocio?"":"none";
+    if (usarSocio) {
+        document.getElementById("rParteVoceLabel").textContent="Você (diária+40%)";
+        document.getElementById("rParteSocioLabel").textContent="Bruno (diária+40%)";
+        document.getElementById("rParteCaixaLabel").textContent="Caixa (20%)";
+        document.getElementById("rParteVoce").textContent=fmt(diariaPropriaTotal+pool*0.4);
+        document.getElementById("rParteSocio").textContent=fmt(diariaPropriaTotal+pool*0.4);
+        document.getElementById("rParteCaixa").textContent=fmt(pool*0.2);
+    } else {
+        document.getElementById("rParteVoceLabel").textContent="Sua parte (diária+70%)";
+        document.getElementById("rParteCaixaLabel").textContent="Caixa (30%)";
+        document.getElementById("rParteVoce").textContent=fmt(diariaPropriaTotal+pool*0.7);
+        document.getElementById("rParteCaixa").textContent=fmt(pool*0.3);
+    }
+
+
     const custoMedioPct = Math.min(99, Math.max(0, Number(document.getElementById('custoMedioPct').value) || 60));
     const custo  = desc * custoMedioPct / 100;
     const lucro  = desc - custo;
@@ -2264,24 +2284,6 @@ function calcular() {
     const despesas=desl+totalInfra+diarias+diarista+adicional;
     const valorBruto=Math.round((totalProd+despesas)/50)*50;
     document.getElementById("rServico").textContent=fmt(despesas-totalInfra-adicional)+" + "+fmt(adicional)+" (dificuldade)";
-
-    // ponytail: diária é remuneração garantida pelo trabalho (não é lucro) — só o "adicional" (dificuldade) é lucro a dividir
-    const diariaPropriaTotal = usarSocio ? diasT*350 : diasT*300;
-    const pool=adicional;
-    document.getElementById("rParteSocioRow").style.display=usarSocio?"":"none";
-    if (usarSocio) {
-        document.getElementById("rParteVoceLabel").textContent="Você (diária+40%)";
-        document.getElementById("rParteSocioLabel").textContent="Bruno (diária+40%)";
-        document.getElementById("rParteCaixaLabel").textContent="Caixa (20%)";
-        document.getElementById("rParteVoce").textContent=fmt(diariaPropriaTotal+pool*0.4);
-        document.getElementById("rParteSocio").textContent=fmt(diariaPropriaTotal+pool*0.4);
-        document.getElementById("rParteCaixa").textContent=fmt(pool*0.2);
-    } else {
-        document.getElementById("rParteVoceLabel").textContent="Sua parte (diária+70%)";
-        document.getElementById("rParteCaixaLabel").textContent="Caixa (30%)";
-        document.getElementById("rParteVoce").textContent=fmt(diariaPropriaTotal+pool*0.7);
-        document.getElementById("rParteCaixa").textContent=fmt(pool*0.3);
-    }
 
     document.getElementById("rEquip").textContent=fmt(totalProd);
     document.getElementById("rInfra").textContent=fmt(totalInfra);
