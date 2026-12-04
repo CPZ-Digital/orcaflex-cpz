@@ -3713,13 +3713,13 @@ function _carregarKits() {
     try { return JSON.parse(localStorage.getItem('cpz_kits') || '[]'); } catch { return []; }
 }
 function _salvarKits(lista) { localStorage.setItem('cpz_kits', JSON.stringify(lista)); }
-// Kit padrão: 6 câmeras 1080p Full Color, DVR 8 canais com HD 1TB, rack, fios aparentes. Preços fixos da cotação Fhone Shop de 04/12/2026 (+ R$ 32 de buchas).
+// Kit padrão: 6 câmeras 1080p infravermelho, DVR 8 canais com HD 1TB, rack, fios aparentes. Preços fixos da cotação Fhone Shop de 04/12/2026 (+ R$ 32 de buchas).
 // Item sem código na tabela vai como texto livre; o preço é sempre o manual.
-const KIT_PADRAO = { id:1, padrao:true, marca:'cpz', tipo:'analogica', nome:'Kit 6 câmeras Full Color 1080p (padrão)', total:'≈ R$ 3.650', data:'padrão',
+const KIT_PADRAO = { id:1, padrao:true, marca:'cpz', tipo:'analogica', nome:'Kit 6 câmeras 1080p infravermelho (padrão)', total:'≈ R$ 3.550', data:'padrão',
     diasTrabalho:1, diasDiarista:1, infra:[],
     produtos:[
         {codigo:'Gravador digital de vídeo (DVR) 8 canais com HD de 1TB', qtd:1, precoManual:1127.02},
-        {codigo:'INT-4560182', qtd:6, precoManual:139.13},   // VHD 1220 Full Color G9 1080p
+        {codigo:'INT-4560164', qtd:6},   // VHD 1230 B G9 1080p infravermelho (sem LED branco); preço da tabela Intelbras até ter cotação da loja
         {codigo:'INT-4820076', qtd:1, precoManual:80.29},    // fonte EFM 1205 G2
         {codigo:'INT-4810018', qtd:6, precoManual:16.63},    // balun VB 301 P
         {codigo:'ACE-CON-001', qtd:1, precoManual:20.23},
