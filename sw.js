@@ -1,4 +1,4 @@
-const CACHE = 'orcaflex-v23';
+const CACHE = 'orcaflex-v24';
 const ASSETS = [
   './index.html',
   './template-pdf.html',
@@ -24,6 +24,8 @@ self.addEventListener('activate', e => {
 });
 
 self.addEventListener('fetch', e => {
+  // só arquivos do próprio app: login (Supabase), relay e POSTs passam direto; antes uma falha aqui derrubava a renovação do login
+  if (e.request.method !== 'GET' || new URL(e.request.url).origin !== self.location.origin) return;
   e.respondWith(
     fetch(e.request, { cache: 'no-store' })
       .then(res => { caches.open(CACHE).then(c => c.put(e.request, res.clone())); return res; })
