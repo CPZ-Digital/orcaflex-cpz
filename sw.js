@@ -1,4 +1,4 @@
-const CACHE = 'orcaflex-v26';
+const CACHE = 'orcaflex-v27';
 const ASSETS = [
   './index.html',
   './template-pdf.html',
