@@ -1364,6 +1364,10 @@ body {
             <input type="number" id="descontoPct" class="desconto-input" min="0" max="50" value="0" oninput="aplicarDesconto()">
             <span class="desconto-pct">%</span>
         </div>
+        <div class="desconto-row">
+            <span class="desconto-label">Acréscimo (R$) <small style="opacity:.6;font-weight:400;">não aparece no PDF</small></span>
+            <input type="number" id="acrescimoVal" class="desconto-input" min="0" step="10" value="0" style="width:84px;" oninput="aplicarDesconto()">
+        </div>
         <div id="descontoMaxAviso" style="font-size:11px;opacity:0.6;text-align:right;margin-top:2px;display:none;"></div>
     </div>
 
@@ -2187,7 +2191,10 @@ function aplicarDesconto() {
     }
 
     const base = _pag.valorBruto || 0;
-    const desc = _descontoPct > 0 ? Math.round(base * (1 - _descontoPct / 100) / 50) * 50 : base;
+    const descBase = _descontoPct > 0 ? Math.round(base * (1 - _descontoPct / 100) / 50) * 50 : base;
+    // acréscimo entra só no total (e no lucro), sem linha própria nos PDFs
+    const acr = Math.max(0, Number(document.getElementById('acrescimoVal').value) || 0);
+    const desc = descBase + acr;
     _pag.valorFinal = desc;
     document.getElementById('resultadoValor').textContent = fmt(desc);
 
@@ -2218,10 +2225,10 @@ function aplicarDesconto() {
 
     const originalEl = document.getElementById('resultadoOriginal');
     const economiaEl = document.getElementById('descontoEconomia');
-    if (_descontoPct > 0 && base > desc) {
-        originalEl.textContent = 'de ' + fmt(base);
+    if (_descontoPct > 0 && base > descBase) {
+        originalEl.textContent = 'de ' + fmt(base + acr);
         originalEl.style.display = '';
-        economiaEl.textContent = '−' + fmt(base - desc);
+        economiaEl.textContent = '−' + fmt(base - descBase);
         economiaEl.style.display = '';
     } else {
         originalEl.style.display = 'none';
@@ -2474,6 +2481,7 @@ function salvarEstado() {
         nPix:_nPix, nBoleto:_nBoleto, nCartao:_nCartao, entrada:_entrada,
         clienteInfo:{ ..._clienteInfo },
         desconto:   _descontoPct,
+        acrescimo:  Number(document.getElementById('acrescimoVal').value) || 0,
         canais: document.getElementById('canaisGravador').value,
         produtos:[], infra:[]
     };
@@ -2524,6 +2532,7 @@ function restaurarEstado() {
             if (ci.validade) document.getElementById('expValidade').value = ci.validade;
             if (ci.prazo)    document.getElementById('expPrazo').value    = ci.prazo;
         }
+        if (e.acrescimo)   { document.getElementById('acrescimoVal').value = e.acrescimo; }
         if (e.desconto)    { _descontoPct = e.desconto; document.getElementById('descontoPct').value = e.desconto; }
         if (e.canais)      { document.getElementById('canaisGravador').value = e.canais; }
         if (e.produtos&&e.produtos.length) e.produtos.forEach(p=>adicionarProduto(p.codigo,p.qtd,p.precoManual));
@@ -2604,6 +2613,7 @@ function limparOrcamento() {
     _clienteInfo={ nome:'', tel:'', email:'', data:'', validade:15, prazo:'2', garantia:'3 meses', obs:'' };
     _descontoPct=0;
     document.getElementById('descontoPct').value=0;
+    document.getElementById('acrescimoVal').value=0;
     document.getElementById('descontoEconomia').style.display='none';
     document.getElementById('resultadoOriginal').style.display='none';
     document.getElementById('canaisGravador').value=8;
