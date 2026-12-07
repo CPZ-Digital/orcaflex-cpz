@@ -1640,7 +1640,7 @@ body {
         </div>
         <div style="display:flex;gap:8px;">
             <div class="exp-field" style="flex:1;min-width:0;">
-                <label class="exp-label" style="font-size:11px;white-space:nowrap;">Validade proposta</label>
+                <label class="exp-label" style="font-size:11px;white-space:nowrap;">Validade da proposta</label>
                 <input class="exp-input" id="locValidade" type="number" min="1" value="15" style="width:100%;padding:12px 8px;">
             </div>
             <div class="exp-field" style="flex:1;min-width:0;">
@@ -1648,7 +1648,7 @@ body {
                 <input class="exp-input" id="locVisitas" type="number" min="0" value="4" style="width:100%;padding:12px 8px;">
             </div>
             <div class="exp-field" style="flex:1;min-width:0;">
-                <label class="exp-label" style="font-size:11px;white-space:nowrap;">Prazo contrato</label>
+                <label class="exp-label" style="font-size:11px;white-space:nowrap;">Prazo do contrato</label>
                 <input class="exp-input" id="locPrazoMeses" type="number" min="1" value="24" style="width:100%;padding:12px 8px;">
             </div>
         </div>
@@ -2779,7 +2779,7 @@ function gerarPDF() {
         : _pagModo === 'pixparc'
             ? (_eAtivaPDF ? `Entrada + ${_nPix}× Pix` : `${_nPix}× Pix`)
             : _pagModo === 'boleto'
-                ? (_eAtivaPDF && _nBoleto > 1 ? `Entrada + ${_nBoleto}× mensais` : `${_nBoleto}× mensais`)
+                ? (_eAtivaPDF && _nBoleto > 1 ? `Entrada + ${_nBoleto}× mensais` : `${_nBoleto > 1 ? _nBoleto + '× mensais' : '1× no boleto'}`)
                 : (_eAtivaPDF && _nCartao > 1 ? `Entrada + ${_nCartao}× no cartão` : `${_nCartao}× no cartão`);
 
     const rowsParc = inst.parcelas.map((p, i) => {
@@ -2841,7 +2841,7 @@ function gerarPDF() {
         '{{formaLabel}}':        formaLabel,
         '{{rows_parc}}':         rowsParc,
         '{{validade}}':          validade,
-        '{{prazo}}':             prazo + ' dias úteis',
+        '{{prazo}}':             _pl(prazo, 'dia útil', 'dias úteis'),
         '{{cor_pri}}':           socio ? '#059669' : '#0055b3',
         '{{cor_light}}':         socio ? '#d1f5e8' : '#e8eef8',
         '{{cor_bg}}':            socio ? '#f0fbf7' : '#f0f5ff',
@@ -2985,7 +2985,7 @@ async function exportarXLS() {
         : _pagModo === 'pixparc'
             ? (_eAtivaXLS ? `Entrada + ${_nPix}× Pix` : `${_nPix}× Pix`)
             : _pagModo === 'boleto'
-                ? (_eAtivaXLS && _nBoleto > 1 ? `Entrada + ${_nBoleto}× mensais` : `${_nBoleto}× mensais`)
+                ? (_eAtivaXLS && _nBoleto > 1 ? `Entrada + ${_nBoleto}× mensais` : `${_nBoleto > 1 ? _nBoleto + '× mensais' : '1× no boleto'}`)
                 : (_eAtivaXLS && _nCartao > 1 ? `Entrada + ${_nCartao}× no cartão` : `${_nCartao}× no cartão`);
 
     const totalProdVal = itensProd.reduce((s, it) => s + it.total, 0);
@@ -3085,8 +3085,8 @@ async function exportarXLS() {
     // DADOS DO CLIENTE
     sectionHdr('DADOS DO CLIENTE');
     duoCellRow('Nome', nome, 'Data do orçamento', addDias(0));
-    duoCellRow('Telefone', tel, 'Validade', validade + ' dias');
-    duoCellRow(email ? 'E-mail' : 'Tipo de projeto', email || tipo, 'Prazo de execução', prazo + ' dias úteis');
+    duoCellRow('Telefone', tel, 'Validade', _pl(validade, 'dia', 'dias'));
+    duoCellRow(email ? 'E-mail' : 'Tipo de projeto', email || tipo, 'Prazo de execução', _pl(prazo, 'dia útil', 'dias úteis'));
     if (email) duoCellRow('Tipo de projeto', tipo, '', '');
     spacer();
 
@@ -3124,9 +3124,9 @@ async function exportarXLS() {
 
     // SERVIÇO
     sectionHdr('SERVIÇO');
-    duoCellRow('Dias de trabalho', diasT + ' dias', 'Deslocamento', desl);
+    duoCellRow('Dias de trabalho', _pl(diasT, 'dia', 'dias'), 'Deslocamento', desl);
     ws.lastRow.getCell(6).numFmt = BRL;
-    duoCellRow('Dias com diarista', diasD + ' dias', 'Diarista', diarista);
+    duoCellRow('Dias com diarista', _pl(diasD, 'dia', 'dias'), 'Diarista', diarista);
     ws.lastRow.getCell(6).numFmt = BRL;
     duoCellRow('', '', 'Diárias', diarias);
     ws.lastRow.getCell(6).numFmt = BRL;
@@ -3702,6 +3702,9 @@ function _proximoNumero(marca) {
     return (marca === 'ba' ? 'BA' : 'CPZ') + '-' + String(next).padStart(3, '0');
 }
 
+// singular/plural: _pl(1,'dia','dias') → '1 dia'
+function _pl(n, um, varios) { return n + ' ' + (Number(n) === 1 ? um : varios); }
+
 // ── KITS ──
 let _filtroHist = 'todos';
 
@@ -3725,7 +3728,37 @@ const KIT_PADRAO = { id:1, padrao:true, marca:'cpz', tipo:'analogica', nome:'Kit
         {codigo:'INF-RK-004', qtd:1, precoManual:200.95},    // rack: remover o item quando o cliente não quiser
         {codigo:'Buchas fixa-cabo (pacote ~200 un)', qtd:1, precoManual:32}
     ] };
-function _todosKits() { return [KIT_PADRAO, ..._carregarKits()]; }
+// Kit analógico de 4 câmeras: DVR 4 canais com HD 1TB (preço da tabela Intelbras), 1 pacote de BNC (8 pontas) e 4 caixas.
+const KIT_ANALOGICO_4 = { id:2, padrao:true, marca:'cpz', tipo:'analogica', nome:'Kit 4 câmeras 1080p infravermelho (analógico)', total:'≈ R$ 3.150', data:'padrão',
+    diasTrabalho:1, diasDiarista:1, infra:[],
+    produtos:[
+        {codigo:'INT-4581252', qtd:1},   // DVR MHDX 1204-C 4 canais com HD 1TB
+        {codigo:'INT-4560164', qtd:4},   // VHD 1230 B G9 1080p infravermelho
+        {codigo:'ENG-FNT-002', qtd:1},   // fonte 12,8V 5A EF 1205+
+        {codigo:'INT-4568006', qtd:1},   // conector BNC com borne, pacote com 10
+        {codigo:'ACE-CON-001', qtd:1, precoManual:20.23},
+        {codigo:'INF-CX-002', qtd:4, precoManual:7.82},
+        {codigo:'Cabo coaxial flex 4mm bipolar (300 m)', qtd:1, precoManual:264},
+        {codigo:'ENG-PR-001', qtd:1, precoManual:76.23},
+        {codigo:'INF-RK-004', qtd:1, precoManual:200.95},    // rack: remover o item quando o cliente não quiser
+        {codigo:'Buchas fixa-cabo (pacote ~200 un)', qtd:1, precoManual:32}
+    ] };
+// Kit IP de 4 câmeras: NVR sem PoE + switch PoE de 8 portas (4 câmeras + 1 modem + 1 NVR = 6 portas). Câmeras alimentadas pelo switch, sem fonte.
+const KIT_IP_4 = { id:3, padrao:true, marca:'cpz', tipo:'ip', nome:'Kit 4 câmeras IP 1080p infravermelho', total:'≈ R$ 3.950', data:'padrão',
+    diasTrabalho:1, diasDiarista:1, infra:[],
+    produtos:[
+        {codigo:'NVR-004-001', qtd:1},   // NVD 1404 4 canais sem HD
+        {codigo:'ARM-HD-004', qtd:1},    // HD 1TB
+        {codigo:'INT-4570045', qtd:4},   // VIP 1230 B G5 1080p IR, PoE
+        {codigo:'INT-4301359', qtd:1},   // switch PoE 8 portas S1109F-HP
+        {codigo:'CAB-CFTV-001', qtd:1},  // cabo CFTV Cat5e, caixa de 305 m
+        {codigo:'Conector RJ45 Cat5e (pacote com 100 un)', qtd:1, precoManual:23.23},
+        {codigo:'INF-CX-002', qtd:4, precoManual:7.82},
+        {codigo:'ENG-PR-001', qtd:1, precoManual:76.23},
+        {codigo:'INF-RK-004', qtd:1, precoManual:200.95},    // rack: remover o item quando o cliente não quiser
+        {codigo:'Buchas fixa-cabo (pacote ~200 un)', qtd:1, precoManual:32}
+    ] };
+function _todosKits() { return [KIT_PADRAO, KIT_ANALOGICO_4, KIT_IP_4, ..._carregarKits()]; }
 
 function salvarKit() {
     const nome = document.getElementById('kitNome').value.trim();
@@ -4419,7 +4452,7 @@ function _dadosDoHistorico(id) {
         : pagModo === 'pixparc'
             ? (_eAtivaContr ? `Entrada + ${nPix}× Pix` : `${nPix}× Pix`)
             : pagModo === 'boleto'
-                ? (_eAtivaContr && nBoleto > 1 ? `Entrada + ${nBoleto}× mensais` : `${nBoleto}× mensais`)
+                ? (_eAtivaContr && nBoleto > 1 ? `Entrada + ${nBoleto}× mensais` : `${nBoleto > 1 ? nBoleto + '× mensais' : '1× no boleto'}`)
                 : (_eAtivaContr && nCartao > 1 ? `Entrada + ${nCartao}× no cartão` : `${nCartao}× no cartão`);
 
     const TH  = 'background:' + cor + ';color:#fff;padding:8px 12px;font-size:11px;font-weight:700;text-align:left;';
@@ -4461,7 +4494,7 @@ function _dadosDoHistorico(id) {
     const contatoTel    = socio ? '(21) 99664-6927' : '(21) 96745-5648';
     const contatoEmail  = socio ? 'contato@bavision.com.br' : 'contato@cpzdigital.com.br';
     const garantia      = ci.garantia || '3 meses';
-    const prazo         = (ci.prazo || '2') + ' dias úteis';
+    const prazo         = _pl(ci.prazo || '2', 'dia útil', 'dias úteis');
     const obs           = ci.obs || '';
     const endereco      = ci.endereco || '';
     const numero        = entry.numero || ci.numero || '';
@@ -4540,7 +4573,7 @@ function gerarContrato(id) {
         '{{endereco_contratante}}': d.endereco || '<span style="border-bottom:1px solid #aaa;display:inline-block;min-width:200px;">&nbsp;</span>',
         '{{representante_linha}}': ', neste ato representado por seu representante legal, ',
         '{{responsavel_texto}}':   d.socio ? 'Bruno e Adriano' : 'Adriano',
-        '{{qtd_cameras_row}}':     d.qtdCameras > 0 ? ` Serão instaladas <strong>${d.qtdCameras} câmeras</strong> conforme especificado no Anexo I.` : '',
+        '{{qtd_cameras_row}}':     d.qtdCameras > 0 ? ` ${d.qtdCameras === 1 ? 'Será instalada' : 'Serão instaladas'} <strong>${_pl(d.qtdCameras, 'câmera', 'câmeras')}</strong> conforme especificado no Anexo I.` : '',
         '{{validade}}':            String(d.validade),
         '{{cidade_uf}}':           'Rio de Janeiro/RJ',
     };
